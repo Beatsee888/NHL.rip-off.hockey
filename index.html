@@ -1,47 +1,47 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Online 2-Player Neon Arcade</title>
 <script src="https://unpkg.com"></script>
 <style>
   :root { --bg: #0f172a; --card: #1e293b; --p1: #38bdf8; --p2: #f43f5e; --text: #f8fafc; }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 1.5rem 1rem; }
-  h1 { font-size: 2rem; background: linear-gradient(90deg, var(--p1), var(--p2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 1rem; }
-  .panel { background: var(--card); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; align-items: center; max-width: 650px; width: 100%; }
-  input { background: #0f172a; border: 1px solid #334155; color: white; padding: 0.6rem; border-radius: 6px; width: 140px; }
-  button { background: #334155; color: white; border: 2px solid transparent; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: bold; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 1rem; overflow-x: hidden; }
+  h1 { font-size: 1.6rem; text-align: center; background: linear-gradient(90deg, var(--p1), var(--p2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.8rem; }
+  .panel { background: var(--card); padding: 0.8rem; border-radius: 12px; margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; align-items: center; max-width: 650px; width: 100%; font-size: 0.9rem; }
+  input { background: #0f172a; border: 1px solid #334155; color: white; padding: 0.6rem; border-radius: 6px; width: 130px; font-size: 16px; text-transform: uppercase; }
+  button { background: #334155; color: white; border: 2px solid transparent; padding: 0.6rem 1rem; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.95rem; }
   button:hover, button.active { border-color: var(--p1); background: #475569; }
-  .game-box { display: none; flex-direction: column; align-items: center; background: var(--card); padding: 1.5rem; border-radius: 16px; max-width: 650px; width: 100%; }
+  .game-box { display: none; flex-direction: column; align-items: center; background: var(--card); padding: 1rem; border-radius: 16px; max-width: 650px; width: 100%; }
   .game-box.active { display: flex; }
-  .info { display: flex; justify-content: space-between; width: 100%; margin-bottom: 1rem; font-size: 0.9rem; color: #94a3b8; }
+  .info { display: flex; justify-content: space-between; width: 100%; margin-bottom: 0.8rem; font-size: 0.85rem; color: #94a3b8; }
   .p1 { color: var(--p1); font-weight: bold; } .p2 { color: var(--p2); font-weight: bold; }
-  canvas { background: #020617; border: 2px solid #334155; border-radius: 8px; max-width: 100%; }
-  .board { display: grid; grid-template-columns: repeat(3, 95px); gap: 8px; margin: 1rem 0; }
-  .cell { width: 95px; height: 95px; background: #0f172a; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; cursor: pointer; }
+  canvas { background: #020617; border: 2px solid #334155; border-radius: 8px; width: 100%; height: auto; touch-action: none; }
+  .board { display: grid; grid-template-columns: repeat(3, min(26vw, 95px)); gap: 8px; margin: 1rem 0; }
+  .cell { width: min(26vw, 95px); height: min(26vw, 95px); background: #0f172a; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; cursor: pointer; }
   .cell.x { color: var(--p1); } .cell.o { color: var(--p2); }
 </style>
 </head>
 <body>
 <h1>ONLINE 2-PLAYER ARCADE</h1>
 <div class="panel">
-  <span id="net-status" style="width:100%; text-align:center; margin-bottom:0.5rem; color:#94a3b8;">Mode: Local (Same Keyboard) | Your ID: <b id="my-id">...</b></span>
-  <input id="join-id" placeholder="Friend's ID"><button onclick="connectPeer()">Join Online</button>
+  <span id="net-status" style="width:100%; text-align:center; margin-bottom:0.4rem; color:#94a3b8;">Mode: Local | Your ID: <b id="my-id" style="color:white; user-select:all;">...</b></span>
+  <input id="join-id" placeholder="Friend's ID" maxlength="5"><button onclick="connectPeer()">Join Online</button>
 </div>
-<div style="display:flex; gap:1rem; margin-bottom:1.5rem;">
+<div style="display:flex; gap:0.8rem; margin-bottom:1rem;">
   <button class="active" onclick="switchGame('pong', this)">Neon Pong</button>
   <button onclick="switchGame('ttt', this)">Cyber Tic-Tac-Toe</button>
 </div>
 
 <div id="pong-game" class="game-box active">
-  <div class="info"><span><span class="p1">P1 (Host):</span> W / S</span><span id="pong-score" style="color:white;font-weight:bold;">0 - 0</span><span><span class="p2">P2 (Guest):</span> Up / Down</span></div>
+  <div class="info"><span><span class="p1">P1:</span> Touch / W-S</span><span id="pong-score" style="color:white;font-weight:bold;">0 - 0</span><span><span class="p2">P2:</span> Touch / Arrows</span></div>
   <canvas id="pongCanvas" width="600" height="380"></canvas>
   <button style="margin-top:1rem;" onclick="resetPong(true)">Reset Match</button>
 </div>
 
 <div id="ttt-game" class="game-box">
-  <div class="info"><span class="p1">P1 (Host): X</span><span id="ttt-status" style="color:white;font-weight:bold;">Player 1's Turn (X)</span><span class="p2">P2 (Guest): O</span></div>
+  <div class="info"><span class="p1">P1: X</span><span id="ttt-status" style="color:white;font-weight:bold;">Player 1's Turn (X)</span><span class="p2">P2: O</span></div>
   <div class="board" id="board"></div>
   <button onclick="resetTTT(true)">New Round</button>
 </div>
@@ -59,7 +59,7 @@ function connectPeer() {
 
 function setupConn() {
   conn.on('open', () => {
-    document.getElementById('net-status').innerHTML = `Connected Online! You are <b class="${role==='host'?'p1':'p2'}">${role==='host'?'Player 1 (Host)':'Player 2 (Guest)'}</b>`;
+    document.getElementById('net-status').innerHTML = `Online! You are <b class="${role==='host'?'p1':'p2'}">${role==='host'?'Player 1 (Left/X)':'Player 2 (Right/O)'}</b>`;
     resetPong(false); resetTTT(false);
   });
   conn.on('data', d => {
@@ -78,13 +78,27 @@ function switchGame(id, btn) {
   document.getElementById(id + '-game').classList.add('active'); btn.classList.add('active');
 }
 
-// --- PONG ---
+// --- PONG (KEYBOARD + MOBILE TOUCH) ---
 const cv = document.getElementById('pongCanvas'), ctx = cv.getContext('2d'), scoreEl = document.getElementById('pong-score');
-let p1S = 0, p2S = 0, pW = 12, pH = 75, p1Y = 150, p2Y = 150, ball = { x: 300, y: 190, r: 8, dx: 4, dy: 4 }, keys = {};
+let p1S = 0, p2S = 0, pW = 14, pH = 80, p1Y = 150, p2Y = 150, ball = { x: 300, y: 190, r: 9, dx: 4, dy: 4 }, keys = {};
 window.addEventListener('keydown', e => { if(["ArrowUp","ArrowDown"].includes(e.key)) e.preventDefault(); keys[e.key] = true; });
 window.addEventListener('keyup', e => keys[e.key] = false);
 
-function resetBall() { ball = { x: 300, y: 190, r: 8, dx: (Math.random()>.5?1:-1)*4, dy: (Math.random()*2-1)*4 }; }
+function handleTouch(e) {
+  e.preventDefault();
+  const rect = cv.getBoundingClientRect();
+  for (let t of e.touches) {
+    const scaleY = cv.height / rect.height;
+    const touchY = Math.max(0, Math.min(cv.height - pH, (t.clientY - rect.top) * scaleY - pH / 2));
+    if (role === 'host') p1Y = touchY;
+    else if (role === 'guest') { p2Y = touchY; send({ t: 'p2', y: p2Y }); }
+    else { (t.clientX - rect.left < rect.width / 2) ? (p1Y = touchY) : (p2Y = touchY); }
+  }
+}
+cv.addEventListener('touchstart', handleTouch, { passive: false });
+cv.addEventListener('touchmove', handleTouch, { passive: false });
+
+function resetBall() { ball = { x: 300, y: 190, r: 9, dx: (Math.random()>.5?1:-1)*4, dy: (Math.random()*2-1)*4 }; }
 function resetPong(emit) { p1S = 0; p2S = 0; scoreEl.innerText = '0 - 0'; resetBall(); if (emit) send({ t: 'rpong' }); }
 
 function loop() {
@@ -97,8 +111,8 @@ function loop() {
     }
     ball.x += ball.dx; ball.y += ball.dy;
     if (ball.y - ball.r < 0 || ball.y + ball.r > cv.height) ball.dy *= -1;
-    if (ball.x - ball.r < 32 && ball.y > p1Y && ball.y < p1Y + pH && ball.dx < 0) ball.dx *= -1.05;
-    if (ball.x + ball.r > cv.width - 32 && ball.y > p2Y && ball.y < p2Y + pH && ball.dx > 0) ball.dx *= -1.05;
+    if (ball.x - ball.r < 34 && ball.y > p1Y && ball.y < p1Y + pH && ball.dx < 0) ball.dx *= -1.05;
+    if (ball.x + ball.r > cv.width - 34 && ball.y > p2Y && ball.y < p2Y + pH && ball.dx > 0) ball.dx *= -1.05;
     if (ball.x < 0) { p2S++; scoreEl.innerText = `${p1S} - ${p2S}`; resetBall(); }
     if (ball.x > cv.width) { p1S++; scoreEl.innerText = `${p1S} - ${p2S}`; resetBall(); }
     if (role === 'host') send({ t: 'sync', p1: p1Y, p2: p2Y, b: ball, s1: p1S, s2: p2S });
@@ -110,7 +124,7 @@ function loop() {
   }
   ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.fillStyle = '#38bdf8'; ctx.fillRect(20, p1Y, pW, pH);
-  ctx.fillStyle = '#f43f5e'; ctx.fillRect(cv.width - 32, p2Y, pW, pH);
+  ctx.fillStyle = '#f43f5e'; ctx.fillRect(cv.width - 34, p2Y, pW, pH);
   ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
   requestAnimationFrame(loop);
 }
@@ -143,4 +157,3 @@ renderTTT();
 </script>
 </body>
 </html>
-
