@@ -1,772 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>3D Web Hockey - Online & Local Multiplayer</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online 2-Player Neon Arcade</title>
+<script src="https://unpkg.com"></script>
 <style>
- * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
- body { overflow: hidden; background: #0a0e17; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-color: #fff; }
- canvas { position: fixed; top: 0; left: 0; z-index: 1; }
- #hud { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
- #scoreboard {
- position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
- display: flex; align-items: center; background: rgba(12, 18, 30, 0.92);
- border: 2px solid #2c3e50; border-radius: 6px; overflow: hidden;
- box-shadow: 0 4px 15px rgba(0,0,0,0.6); font-weight: bold;
- }
- .team-box { padding: 8px 18px; display: flex; align-items: center; gap: 10px; font-size: 18px; }
- .home-color { background: linear-gradient(90deg, #0033a0, #001f60); border-right: 2px solid #1e2a38; }
- .away-color { background: linear-gradient(90deg, #8b0000, #c8102e); border-left: 2px solid #1e2a38; }
- .score { font-size: 24px; color: #ffd700; }
- #clock-box { padding: 6px 20px; text-align: center; background: #111827; min-width: 120px; }
- #period { font-size: 11px; color: #9ca3af; letter-spacing: 1px; }
- #timer { font-size: 20px; font-variant-numeric: tabular-nums; }
- #mode-badge {
- position: absolute; top: 15px; right: 15px; background: rgba(15, 23, 42, 0.88);
- border: 1px solid #38bdf8; color: #38bdf8; padding: 6px 12px; border-radius: 5px;
- font-size: 12px; font-weight: bold; letter-spacing: 0.5px;
- }
- .power-meter {
- position: absolute; bottom: 30px; width: 200px; height: 12px;
- background: rgba(0,0,0,0.75); border: 2px solid #4b5563; border-radius: 6px;
- overflow: hidden; display: none;
- }
- #pm-p1 { left: 28%; }
- #pm-p2 { right: 28%; }
- .power-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); }
- #banner {
- position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%);
-•
-•
-•
-Page 1 of 12
- font-size: 52px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
- color: #fff; text-shadow: 0 0 20px #00a8ff, 0 4px 10px rgba(0,0,0,0.9);
- opacity: 0; transition: opacity 0.25s; text-align: center;
- }
- #controls-panel {
- position: absolute; bottom: 15px; left: 15px; background: rgba(15, 23, 42, 0.88);
- padding: 10px 14px; border-radius: 6px; border: 1px solid #334155; font-size: 11.5px; line-height: 1.55;
- }
- #controls-panel h3 { color: #38bdf8; margin-bottom: 4px; font-size: 12.5px; text-transform: uppercase; }
- .key { background: #1e293b; border: 1px solid #475569; padding: 1px 5px; border-radius: 3px; font-family:
-monospace; color: #f8fafc; }
- #menu-overlay {
- position: fixed; inset: 0; background: rgba(8, 12, 22, 0.92);
- display: flex; flex-direction: column; justify-content: center; align-items: center;
- pointer-events: auto; z-index: 9999; padding: 20px;
- }
- #menu-overlay h1 { font-size: 44px; letter-spacing: 3px; margin-bottom: 8px; color: #38bdf8; text-transform:
-uppercase; }
- #menu-overlay p.sub { color: #cbd5e1; margin-bottom: 24px; max-width: 540px; text-align: center; line-height:
-1.45; font-size: 14px; }
- .mode-grid { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 820px; }
- .mode-card {
- background: #111827; border: 1px solid #334155; border-radius: 8px; padding: 18px;
- width: 250px; text-align: center; display: flex; flex-direction: column; justify-content: space-between;
- }
- .mode-card h2 { font-size: 18px; color: #f8fafc; margin-bottom: 8px; }
- .mode-card p { font-size: 12.5px; color: #94a3b8; margin-bottom: 14px; line-height: 1.4; }
- button {
- padding: 11px 18px; font-size: 14px; font-weight: bold; color: #fff;
- background: linear-gradient(135deg, #0284c7, #0369a1); border: none; border-radius: 6px;
- cursor: pointer; transition: transform 0.1s; width: 100%; pointer-events: auto;
- }
- button:hover { transform: scale(1.03); background: linear-gradient(135deg, #0ea5e9, #0284c7); }
- #online-lobby {
- margin-top: 18px; background: #111827; border: 1px solid #38bdf8; border-radius: 8px;
- padding: 16px 22px; width: 520px; max-width: 95vw; display: none; text-align: center;
- }
- .code-box {
- background: #020617; border: 1px dashed #38bdf8; padding: 8px 14px; font-family: monospace;
- font-size: 18px; color: #38bdf8; letter-spacing: 2px; margin: 10px 0; user-select: text;
- }
- .join-row { display: flex; gap: 8px; margin-top: 10px; }
- input[type="text"] {
- flex: 1; padding: 10px; border-radius: 5px; border: 1px solid #475569;
- background: #0f172a; color: #fff; font-family: monospace; font-size: 15px; text-align: center;
- user-select: text;
- }
- #net-status { font-size: 12.5px; color: #fbbf24; margin-top: 8px; }
+  :root { --bg: #0f172a; --card: #1e293b; --p1: #38bdf8; --p2: #f43f5e; --text: #f8fafc; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 1.5rem 1rem; }
+  h1 { font-size: 2rem; background: linear-gradient(90deg, var(--p1), var(--p2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 1rem; }
+  .panel { background: var(--card); padding: 1rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; align-items: center; max-width: 650px; width: 100%; }
+  input { background: #0f172a; border: 1px solid #334155; color: white; padding: 0.6rem; border-radius: 6px; width: 140px; }
+  button { background: #334155; color: white; border: 2px solid transparent; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: bold; }
+  button:hover, button.active { border-color: var(--p1); background: #475569; }
+  .game-box { display: none; flex-direction: column; align-items: center; background: var(--card); padding: 1.5rem; border-radius: 16px; max-width: 650px; width: 100%; }
+  .game-box.active { display: flex; }
+  .info { display: flex; justify-content: space-between; width: 100%; margin-bottom: 1rem; font-size: 0.9rem; color: #94a3b8; }
+  .p1 { color: var(--p1); font-weight: bold; } .p2 { color: var(--p2); font-weight: bold; }
+  canvas { background: #020617; border: 2px solid #334155; border-radius: 8px; max-width: 100%; }
+  .board { display: grid; grid-template-columns: repeat(3, 95px); gap: 8px; margin: 1rem 0; }
+  .cell { width: 95px; height: 95px; background: #0f172a; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; cursor: pointer; }
+  .cell.x { color: var(--p1); } .cell.o { color: var(--p2); }
 </style>
 </head>
 <body>
-<div id="hud">
- <div id="scoreboard">
- <div class="team-box home-color"><span>HOME</span><span class="score" id="home-score">0</span></div>
- <div id="clock-box"><div id="period">1ST PERIOD</div><div id="timer">03:00</div></div>
- <div class="team-box away-color"><span class="score" id="away-score">0</span><span>AWAY</span></div>
- </div>
- <div id="mode-badge">MODE: MENU</div>
- <div id="banner">GOAL!</div>
- <div class="power-meter" id="pm-p1"><div class="power-fill" id="pf-p1"></div></div>
- <div class="power-meter" id="pm-p2"><div class="power-fill" id="pf-p2"></div></div>
- <div id="controls-panel"></div>
+<h1>ONLINE 2-PLAYER ARCADE</h1>
+<div class="panel">
+  <span id="net-status" style="width:100%; text-align:center; margin-bottom:0.5rem; color:#94a3b8;">Mode: Local (Same Keyboard) | Your ID: <b id="my-id">...</b></span>
+  <input id="join-id" placeholder="Friend's ID"><button onclick="connectPeer()">Join Online</button>
 </div>
-<div id="menu-overlay">
- <h1>3D Ice Hockey</h1>
- <p class="sub">Play solo against AI, share one keyboard for 2-player local couch play, or create a room code to
-play online with a friend on GitHub Pages.</p>
- <div class="mode-grid">
- <div class="mode-card">
- <div>
- <h2>Offline Solo (vs AI)</h2>
- <p>1P Home Team vs CPU Away Team. Full 3v3 + Goalies with teammate switching.</p>
- </div>
- <button type="button" id="btn-solo">PLAY SOLO</button>
-Page 2 of 12
- </div>
- <div class="mode-card">
- <div>
- <h2>Offline Local (2P)</h2>
- <p>Same keyboard 1v1 + AI teammates. P1 uses WASD, P2 uses Arrow Keys.</p>
- </div>
- <button type="button" id="btn-local">PLAY 2P LOCAL</button>
- </div>
- <div class="mode-card">
- <div>
- <h2>Online With Friends</h2>
- <p>Peer-to-peer WebRTC room code via PeerJS. No backend server required.</p>
- </div>
- <button type="button" id="btn-online">ONLINE LOBBY</button>
- </div>
- </div>
- <div id="online-lobby">
- <h3 style="color:#38bdf8; margin-bottom:6px;">ONLINE MULTIPLAYER ROOM</h3>
- <div style="font-size:12px; color:#94a3b8;">Share your Host Room Code with a friend, or enter their code below
-to join as Away:</div>
- <div class="code-box" id="my-room-code">Generating Room ID...</div>
- <div class="join-row">
- <input type="text" id="join-code-input" placeholder="ENTER FRIEND'S ROOM CODE">
- <button type="button" id="btn-join" style="width:auto; padding:10px 20px;">JOIN ROOM</button>
- </div>
- <div id="net-status">Initializing peer connection...</div>
- </div>
+<div style="display:flex; gap:1rem; margin-bottom:1.5rem;">
+  <button class="active" onclick="switchGame('pong', this)">Neon Pong</button>
+  <button onclick="switchGame('ttt', this)">Cyber Tic-Tac-Toe</button>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+<div id="pong-game" class="game-box active">
+  <div class="info"><span><span class="p1">P1 (Host):</span> W / S</span><span id="pong-score" style="color:white;font-weight:bold;">0 - 0</span><span><span class="p2">P2 (Guest):</span> Up / Down</span></div>
+  <canvas id="pongCanvas" width="600" height="380"></canvas>
+  <button style="margin-top:1rem;" onclick="resetPong(true)">Reset Match</button>
+</div>
+
+<div id="ttt-game" class="game-box">
+  <div class="info"><span class="p1">P1 (Host): X</span><span id="ttt-status" style="color:white;font-weight:bold;">Player 1's Turn (X)</span><span class="p2">P2 (Guest): O</span></div>
+  <div class="board" id="board"></div>
+  <button onclick="resetTTT(true)">New Round</button>
+</div>
+
 <script>
-const RINK_W = 26, RINK_L = 60, GOAL_W = 3.6, GOAL_H = 2.2, GOAL_LINE_Z = 24.5;
-let gameMode = 'SOLO';
-let gameState = 'MENU';
-let homeScore = 0, awayScore = 0, period = 1, timeRemaining = 180;
-let bannerTimer = 0;
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b101b);
-scene.fog = new THREE.Fog(0x0b101b, 45, 95);
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(0, 26, 36);
-camera.lookAt(0, 0, 0);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
-dirLight.position.set(15, 35, 20);
-dirLight.castShadow = true;
-scene.add(dirLight);
-function createRinkTexture() {
- const canvas = document.createElement('canvas');
- canvas.width = 1024; canvas.height = 2048;
- const ctx = canvas.getContext('2d');
- ctx.fillStyle = '#eef6fc'; ctx.fillRect(0, 0, 1024, 2048);
- ctx.fillStyle = '#d92626'; ctx.fillRect(0, 1016, 1024, 16);
- ctx.fillStyle = '#1d4ed8'; ctx.fillRect(0, 680, 1024, 14); ctx.fillRect(0, 1354, 1024, 14);
- ctx.fillStyle = '#d92626'; ctx.fillRect(0, 180, 1024, 6); ctx.fillRect(0, 1862, 1024, 6);
- ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 8;
- ctx.beginPath(); ctx.arc(512, 1024, 140, 0, Math.PI * 2); ctx.stroke();
- ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.arc(512, 1024, 14, 0, Math.PI * 2); ctx.fill();
- const circles = [[260, 440], [764, 440], [260, 1608], [764, 1608]];
- ctx.strokeStyle = '#d92626'; ctx.fillStyle = '#d92626'; ctx.lineWidth = 6;
- circles.forEach(([x, y]) => {
- ctx.beginPath(); ctx.arc(x, y, 110, 0, Math.PI * 2); ctx.stroke();
- ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
- });
-Page 3 of 12
- ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
- ctx.beginPath(); ctx.arc(512, 186, 75, 0, Math.PI); ctx.fill(); ctx.stroke();
- ctx.beginPath(); ctx.arc(512, 1862, 75, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
- const tex = new THREE.CanvasTexture(canvas);
- tex.anisotropy = 8;
- return tex;
+let peer = new Peer(Math.random().toString(36).substring(2, 7).toUpperCase()), conn = null, role = 'local';
+peer.on('open', id => document.getElementById('my-id').innerText = id);
+peer.on('connection', c => { conn = c; role = 'host'; setupConn(); });
+
+function connectPeer() {
+  const id = document.getElementById('join-id').value.trim().toUpperCase();
+  if (!id) return;
+  conn = peer.connect(id); role = 'guest'; setupConn();
 }
-const iceMesh = new THREE.Mesh(
- new THREE.PlaneGeometry(RINK_W, RINK_L),
- new THREE.MeshStandardMaterial({ map: createRinkTexture(), roughness: 0.18, metalness: 0.05 })
-);
-iceMesh.rotation.x = -Math.PI / 2;
-iceMesh.receiveShadow = true;
-scene.add(iceMesh);
-const boardMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.22, roughness:
-0.1 });
-function addWall(w, h, d, x, y, z, mat) {
- const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
- m.position.set(x, y, z); scene.add(m);
+
+function setupConn() {
+  conn.on('open', () => {
+    document.getElementById('net-status').innerHTML = `Connected Online! You are <b class="${role==='host'?'p1':'p2'}">${role==='host'?'Player 1 (Host)':'Player 2 (Guest)'}</b>`;
+    resetPong(false); resetTTT(false);
+  });
+  conn.on('data', d => {
+    if (d.t === 'p2') p2Y = d.y;
+    if (d.t === 'sync') { p1Y = d.p1; p2Y = d.p2; ball = d.b; p1S = d.s1; p2S = d.s2; scoreEl.innerText = `${p1S} - ${p2S}`; }
+    if (d.t === 'rpong') resetPong(false);
+    if (d.t === 'move') handleCellClick(d.i, true);
+    if (d.t === 'rttt') resetTTT(false);
+  });
 }
-addWall(0.6, 1.3, RINK_L, -RINK_W/2 - 0.3, 0.65, 0, boardMat);
-addWall(0.6, 1.3, RINK_L, RINK_W/2 + 0.3, 0.65, 0, boardMat);
-addWall(RINK_W + 1.2, 1.3, 0.6, 0, 0.65, -RINK_L/2 - 0.3, boardMat);
-addWall(RINK_W + 1.2, 1.3, 0.6, 0, 0.65, RINK_L/2 + 0.3, boardMat);
-addWall(0.15, 2.2, RINK_L, -RINK_W/2 - 0.3, 2.4, 0, glassMat);
-addWall(0.15, 2.2, RINK_L, RINK_W/2 + 0.3, 2.4, 0, glassMat);
-addWall(RINK_W + 1.2, 2.2, 0.15, 0, 2.4, -RINK_L/2 - 0.3, glassMat);
-function createGoal(zPos, rotY) {
- const group = new THREE.Group();
- const pipeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 });
- const netMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity:
-0.55 });
- const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, GOAL_H), pipeMat);
- postL.position.set(-GOAL_W/2, GOAL_H/2, 0);
- const postR = postL.clone(); postR.position.x = GOAL_W/2;
- const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, GOAL_W), pipeMat);
- crossbar.rotation.z = Math.PI / 2; crossbar.position.set(0, GOAL_H, 0);
- const netBox = new THREE.Mesh(new THREE.BoxGeometry(GOAL_W, GOAL_H, 1.4), netMat);
- netBox.position.set(0, GOAL_H/2, -0.7);
- group.add(postL, postR, crossbar, netBox);
- group.position.set(0, 0, zPos); group.rotation.y = rotY;
- scene.add(group);
+function send(data) { if (conn && conn.open) conn.send(data); }
+
+function switchGame(id, btn) {
+  document.querySelectorAll('.game-box').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('button').forEach(e => e.classList.remove('active'));
+  document.getElementById(id + '-game').classList.add('active'); btn.classList.add('active');
 }
-createGoal(-GOAL_LINE_Z, 0);
-createGoal(GOAL_LINE_Z, Math.PI);
-const puckMesh = new THREE.Mesh(
- new THREE.CylinderGeometry(0.28, 0.28, 0.14, 20),
- new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 })
-);
-puckMesh.castShadow = true;
-scene.add(puckMesh);
-const puck = { pos: new THREE.Vector3(0, 0.07, 0), vel: new THREE.Vector3(), ownerIdx: -1, cooldown: 0 };
-const players = [];
-const ringHome = new THREE.Mesh(
- new THREE.RingGeometry(0.75, 0.98, 24),
- new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
-);
-ringHome.rotation.x = -Math.PI / 2; ringHome.position.y = 0.03;
-scene.add(ringHome);
-const ringAway = new THREE.Mesh(
- new THREE.RingGeometry(0.75, 0.98, 24),
- new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
-);
-ringAway.rotation.x = -Math.PI / 2; ringAway.position.y = 0.03; ringAway.visible = false;
-scene.add(ringAway);
-function createPlayer(team, role, x, z) {
- const group = new THREE.Group();
-Page 4 of 12
- const jerseyColor = team === 'HOME' ? 0x1d4ed8 : 0xdc2626;
- const bodyMat = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.5 });
- const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a });
- const helmetMat = new THREE.MeshStandardMaterial({ color: team === 'HOME' ? 0x0f172a : 0xffffff });
- const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 1.3, 12), bodyMat);
- torso.position.y = 1.05; torso.castShadow = true;
- const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 12), skinMat);
- head.position.y = 1.95;
- const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 12, 0, Math.PI*2, 0, Math.PI*0.6), helmetMat);
- helmet.position.y = 1.98;
- const stick = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.8), new THREE.MeshStandardMaterial({ color:
-0x1e293b }));
- stick.position.set(0.42, 0.45, 0.55); stick.rotation.x = 0.45;
- group.add(torso, head, helmet, stick);
- group.position.set(x, 0, z);
- scene.add(group);
- return {
- idx: players.length, team, role, mesh: group,
- pos: group.position, vel: new THREE.Vector3(),
- homePos: new THREE.Vector3(x, 0, z), stunTimer: 0
- };
+
+// --- PONG ---
+const cv = document.getElementById('pongCanvas'), ctx = cv.getContext('2d'), scoreEl = document.getElementById('pong-score');
+let p1S = 0, p2S = 0, pW = 12, pH = 75, p1Y = 150, p2Y = 150, ball = { x: 300, y: 190, r: 8, dx: 4, dy: 4 }, keys = {};
+window.addEventListener('keydown', e => { if(["ArrowUp","ArrowDown"].includes(e.key)) e.preventDefault(); keys[e.key] = true; });
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+function resetBall() { ball = { x: 300, y: 190, r: 8, dx: (Math.random()>.5?1:-1)*4, dy: (Math.random()*2-1)*4 }; }
+function resetPong(emit) { p1S = 0; p2S = 0; scoreEl.innerText = '0 - 0'; resetBall(); if (emit) send({ t: 'rpong' }); }
+
+function loop() {
+  if (role !== 'guest') {
+    if (keys['w'] || keys['W']) p1Y = Math.max(0, p1Y - 6);
+    if (keys['s'] || keys['S']) p1Y = Math.min(cv.height - pH, p1Y + 6);
+    if (role === 'local') {
+      if (keys['ArrowUp']) p2Y = Math.max(0, p2Y - 6);
+      if (keys['ArrowDown']) p2Y = Math.min(cv.height - pH, p2Y + 6);
+    }
+    ball.x += ball.dx; ball.y += ball.dy;
+    if (ball.y - ball.r < 0 || ball.y + ball.r > cv.height) ball.dy *= -1;
+    if (ball.x - ball.r < 32 && ball.y > p1Y && ball.y < p1Y + pH && ball.dx < 0) ball.dx *= -1.05;
+    if (ball.x + ball.r > cv.width - 32 && ball.y > p2Y && ball.y < p2Y + pH && ball.dx > 0) ball.dx *= -1.05;
+    if (ball.x < 0) { p2S++; scoreEl.innerText = `${p1S} - ${p2S}`; resetBall(); }
+    if (ball.x > cv.width) { p1S++; scoreEl.innerText = `${p1S} - ${p2S}`; resetBall(); }
+    if (role === 'host') send({ t: 'sync', p1: p1Y, p2: p2Y, b: ball, s1: p1S, s2: p2S });
+  } else {
+    let moved = false;
+    if (keys['ArrowUp'] || keys['w'] || keys['W']) { p2Y = Math.max(0, p2Y - 6); moved = true; }
+    if (keys['ArrowDown'] || keys['s'] || keys['S']) { p2Y = Math.min(cv.height - pH, p2Y + 6); moved = true; }
+    if (moved) send({ t: 'p2', y: p2Y });
+  }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#38bdf8'; ctx.fillRect(20, p1Y, pW, pH);
+  ctx.fillStyle = '#f43f5e'; ctx.fillRect(cv.width - 32, p2Y, pW, pH);
+  ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+  requestAnimationFrame(loop);
 }
-players.push(createPlayer('HOME', 'C', 0, 4));
-players.push(createPlayer('HOME', 'LW', -6, 6));
-players.push(createPlayer('HOME', 'RW', 6, 6));
-players.push(createPlayer('HOME', 'G', 0, GOAL_LINE_Z - 1.1));
-players.push(createPlayer('AWAY', 'C', 0, -4));
-players.push(createPlayer('AWAY', 'LW', -6, -6));
-players.push(createPlayer('AWAY', 'RW', 6, -6));
-players.push(createPlayer('AWAY', 'G', 0, -GOAL_LINE_Z + 1.1));
-let homeCtrlIdx = 0;
-let awayCtrlIdx = 4;
-const ctrl = {
- p1: { up: false, down: false, left: false, right: false, sprint: false, charging: false, power: 0 },
- p2: { up: false, down: false, left: false, right: false, sprint: false, charging: false, power: 0 }
-};
-function updateControlsHUD() {
- const panel = document.getElementById('controls-panel');
- if (gameMode === 'LOCAL_2P') {
- panel.innerHTML = '<h3>P1 (Home - Blue)</h3>' +
- '<div><span class="key">W A S D</span> Skate | <span class="key">L-Shift</span> Sprint</div>' +
- '<div><span class="key">Space</span> Shoot | <span class="key">E</span> Pass/Switch | <span class="key">F</
-span> Check</div>' +
- '<h3 style="margin-top:6px; color:#facc15;">P2 (Away - Red)</h3>' +
- '<div><span class="key">Arrows</span> Skate | <span class="key">R-Shift</span> Sprint</div>' +
- '<div><span class="key">Enter</span> Shoot | <span class="key">/</span> Pass/Switch | <span class="key">.</
-span> Check</div>';
- } else {
- panel.innerHTML = '<h3>Controls</h3>' +
- '<div><span class="key">W A S D</span> / <span class="key">Arrows</span> : Skate & Aim</div>' +
- '<div><span class="key">Shift</span> : Speed Burst</div>' +
- '<div><span class="key">Space</span> (Hold & Release) : Slap / Wrist Shot</div>' +
- '<div><span class="key">E</span> : Pass / Switch Skater</div>' +
- '<div><span class="key">F</span> : Body Check</div>';
- }
+loop();
+
+// --- TIC-TAC-TOE ---
+const boardEl = document.getElementById('board'), statusEl = document.getElementById('ttt-status');
+let ttt = Array(9).fill(null), turn = 'X', active = true;
+const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function renderTTT() {
+  boardEl.innerHTML = '';
+  ttt.forEach((v, i) => {
+    const c = document.createElement('div');
+    c.className = 'cell' + (v ? ' ' + v.toLowerCase() : ''); c.innerText = v || '';
+    c.onclick = () => handleCellClick(i, false); boardEl.appendChild(c);
+  });
 }
-window.addEventListener('keydown', e => {
- if (gameState !== 'PLAYING') return;
- if (gameMode === 'LOCAL_2P') {
- if (e.code === 'KeyW') ctrl.p1.up = true;
- if (e.code === 'KeyS') ctrl.p1.down = true;
- if (e.code === 'KeyA') ctrl.p1.left = true;
- if (e.code === 'KeyD') ctrl.p1.right = true;
- if (e.code === 'ShiftLeft') ctrl.p1.sprint = true;
- if (e.code === 'Space' && puck.ownerIdx === homeCtrlIdx) {
- ctrl.p1.charging = true; document.getElementById('pm-p1').style.display = 'block';
-Page 5 of 12
- }
- if (e.code === 'KeyE') actionPassOrSwitch('HOME');
- if (e.code === 'KeyF') performCheck(players[homeCtrlIdx]);
- if (e.code === 'ArrowUp') ctrl.p2.up = true;
- if (e.code === 'ArrowDown') ctrl.p2.down = true;
- if (e.code === 'ArrowLeft') ctrl.p2.left = true;
- if (e.code === 'ArrowRight') ctrl.p2.right = true;
- if (e.code === 'ShiftRight') ctrl.p2.sprint = true;
- if (e.code === 'Enter' && puck.ownerIdx === awayCtrlIdx) {
- ctrl.p2.charging = true; document.getElementById('pm-p2').style.display = 'block';
- }
- if (e.code === 'Slash') actionPassOrSwitch('AWAY');
- if (e.code === 'Period') performCheck(players[awayCtrlIdx]);
- } else {
- const mySide = (gameMode === 'ONLINE_CLIENT') ? 'AWAY' : 'HOME';
- const myCtrl = (mySide === 'HOME') ? ctrl.p1 : ctrl.p2;
- const myIdx = (mySide === 'HOME') ? homeCtrlIdx : awayCtrlIdx;
- if (e.code === 'KeyW' || e.code === 'ArrowUp') myCtrl.up = true;
- if (e.code === 'KeyS' || e.code === 'ArrowDown') myCtrl.down = true;
- if (e.code === 'KeyA' || e.code === 'ArrowLeft') myCtrl.left = true;
- if (e.code === 'KeyD' || e.code === 'ArrowRight') myCtrl.right = true;
- if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') myCtrl.sprint = true;
- if (e.code === 'Space') {
- if (gameMode === 'ONLINE_CLIENT') {
- sendClientAction({ type: 'CHARGE_START' });
- myCtrl.charging = true; document.getElementById('pm-p2').style.display = 'block';
- } else if (puck.ownerIdx === myIdx) {
- myCtrl.charging = true; document.getElementById('pm-p1').style.display = 'block';
- }
- }
- if (e.code === 'KeyE') {
- if (gameMode === 'ONLINE_CLIENT') sendClientAction({ type: 'PASS_SWITCH' });
- else actionPassOrSwitch('HOME');
- }
- if (e.code === 'KeyF') {
- if (gameMode === 'ONLINE_CLIENT') sendClientAction({ type: 'CHECK' });
- else performCheck(players[homeCtrlIdx]);
- }
- }
-});
-window.addEventListener('keyup', e => {
- if (gameMode === 'LOCAL_2P') {
- if (e.code === 'KeyW') ctrl.p1.up = false;
- if (e.code === 'KeyS') ctrl.p1.down = false;
- if (e.code === 'KeyA') ctrl.p1.left = false;
- if (e.code === 'KeyD') ctrl.p1.right = false;
- if (e.code === 'ShiftLeft') ctrl.p1.sprint = false;
- if (e.code === 'Space' && ctrl.p1.charging) {
- ctrl.p1.charging = false; document.getElementById('pm-p1').style.display = 'none';
- if (puck.ownerIdx === homeCtrlIdx) shootPuck(players[homeCtrlIdx], 20 + ctrl.p1.power * 26);
- ctrl.p1.power = 0;
- }
- if (e.code === 'ArrowUp') ctrl.p2.up = false;
- if (e.code === 'ArrowDown') ctrl.p2.down = false;
- if (e.code === 'ArrowLeft') ctrl.p2.left = false;
- if (e.code === 'ArrowRight') ctrl.p2.right = false;
- if (e.code === 'ShiftRight') ctrl.p2.sprint = false;
- if (e.code === 'Enter' && ctrl.p2.charging) {
- ctrl.p2.charging = false; document.getElementById('pm-p2').style.display = 'none';
- if (puck.ownerIdx === awayCtrlIdx) shootPuck(players[awayCtrlIdx], 20 + ctrl.p2.power * 26);
- ctrl.p2.power = 0;
- }
- } else {
- const mySide = (gameMode === 'ONLINE_CLIENT') ? 'AWAY' : 'HOME';
- const myCtrl = (mySide === 'HOME') ? ctrl.p1 : ctrl.p2;
- const myIdx = (mySide === 'HOME') ? homeCtrlIdx : awayCtrlIdx;
- if (e.code === 'KeyW' || e.code === 'ArrowUp') myCtrl.up = false;
- if (e.code === 'KeyS' || e.code === 'ArrowDown') myCtrl.down = false;
- if (e.code === 'KeyA' || e.code === 'ArrowLeft') myCtrl.left = false;
-Page 6 of 12
- if (e.code === 'KeyD' || e.code === 'ArrowRight') myCtrl.right = false;
- if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') myCtrl.sprint = false;
- if (e.code === 'Space' && myCtrl.charging) {
- myCtrl.charging = false;
- document.getElementById(mySide === 'HOME' ? 'pm-p1' : 'pm-p2').style.display = 'none';
- if (gameMode === 'ONLINE_CLIENT') {
- sendClientAction({ type: 'CHARGE_RELEASE', power: myCtrl.power });
- } else if (puck.ownerIdx === myIdx) {
- shootPuck(players[myIdx], 20 + myCtrl.power * 26);
- }
- myCtrl.power = 0;
- }
- }
-});
-function actionPassOrSwitch(team) {
- const activeIdx = team === 'HOME' ? homeCtrlIdx : awayCtrlIdx;
- if (puck.ownerIdx === activeIdx) {
- passPuck(players[activeIdx]);
- } else {
- const skaters = players.filter(p => p.team === team && p.role !== 'G');
- let bestIdx = activeIdx, minDist = Infinity;
- skaters.forEach(p => {
- if (p.idx === activeIdx) return;
- const d = p.pos.distanceTo(puck.pos);
- if (d < minDist) { minDist = d; bestIdx = p.idx; }
- });
- if (team === 'HOME') homeCtrlIdx = bestIdx;
- else awayCtrlIdx = bestIdx;
- }
+function handleCellClick(i, remote) {
+  if (!active || ttt[i]) return;
+  if (!remote && ((role === 'host' && turn !== 'X') || (role === 'guest' && turn !== 'O'))) return;
+  ttt[i] = turn; renderTTT();
+  if (!remote) send({ t: 'move', i });
+  if (wins.some(w => w.every(idx => ttt[idx] === turn))) { statusEl.innerText = `Player ${turn==='X'?'1':'2'} (${turn}) Wins!`; active = false; return; }
+  if (!ttt.includes(null)) { statusEl.innerText = "Draw!"; active = false; return; }
+  turn = turn === 'X' ? 'O' : 'X'; statusEl.innerText = `Player ${turn==='X'?'1':'2'}'s Turn (${turn})`;
 }
-function shootPuck(shooter, speed) {
- const dir = new THREE.Vector3(Math.sin(shooter.mesh.rotation.y), 0,
-Math.cos(shooter.mesh.rotation.y)).normalize();
- puck.ownerIdx = -1;
- puck.cooldown = 0.25;
- puck.vel.copy(dir).multiplyScalar(speed);
- puck.vel.y = speed > 32 ? 2.4 : 0.6;
-}
-function passPuck(passer) {
- const teammates = players.filter(p => p.team === passer.team && p !== passer && p.role !== 'G');
- let target = teammates[0], minDist = Infinity;
- teammates.forEach(t => {
- const d = t.pos.distanceTo(passer.pos);
- if (d < minDist) { minDist = d; target = t; }
- });
- if (!target) return;
- const dir = new THREE.Vector3().subVectors(target.pos, passer.pos).setY(0).normalize();
- puck.ownerIdx = -1;
- puck.cooldown = 0.25;
- puck.vel.copy(dir).multiplyScalar(24);
- if (passer.team === 'HOME') homeCtrlIdx = target.idx;
- else awayCtrlIdx = target.idx;
-}
-function performCheck(checker) {
- const lunge = new THREE.Vector3(Math.sin(checker.mesh.rotation.y), 0,
-Math.cos(checker.mesh.rotation.y)).multiplyScalar(14);
- checker.vel.add(lunge);
- players.forEach(other => {
- if (other.team !== checker.team && other.role !== 'G' && other.pos.distanceTo(checker.pos) < 1.8) {
- other.stunTimer = 1.4;
- other.vel.copy(lunge).multiplyScalar(1.1);
- if (puck.ownerIdx === other.idx) {
- puck.ownerIdx = -1;
- puck.cooldown = 0.3;
- puck.vel.set((Math.random()-0.5)*8, 1, (Math.random()-0.5)*8);
- }
- }
- });
-}
-Page 7 of 12
-function showBanner(text, duration = 2000) {
- const b = document.getElementById('banner');
- b.textContent = text;
- b.style.opacity = 1;
- clearTimeout(bannerTimer);
- bannerTimer = setTimeout(() => { b.style.opacity = 0; }, duration);
-}
-function resetFaceoff() {
- puck.ownerIdx = -1;
- puck.pos.set(0, 0.07, 0);
- puck.vel.set(0, 0, 0);
- players.forEach(p => {
- p.pos.copy(p.homePos);
- p.vel.set(0, 0, 0);
- p.stunTimer = 0;
- });
-}
-let peer = null, conn = null, netSyncTimer = 0;
-function openOnlineLobby() {
- document.getElementById('online-lobby').style.display = 'block';
- if (peer) return;
- if (typeof Peer === 'undefined') {
- document.getElementById('net-status').textContent = 'PeerJS failed to load. Check internet connection.';
- return;
- }
- const roomCode = 'HKY-' + Math.floor(1000 + Math.random() * 9000);
- peer = new Peer(roomCode);
- peer.on('open', id => {
- document.getElementById('my-room-code').textContent = id;
- document.getElementById('net-status').textContent = 'Ready! Share your Room ID or enter a friend code.';
- });
- peer.on('connection', incomingConn => {
- conn = incomingConn;
- setupConnection(true);
- });
- peer.on('error', err => {
- document.getElementById('net-status').textContent = 'Connection error: ' + err.type;
- });
-}
-function joinOnlineRoom() {
- const targetId = document.getElementById('join-code-input').value.trim().toUpperCase();
- if (!targetId || !peer) return;
- document.getElementById('net-status').textContent = 'Connecting to ' + targetId + '...';
- conn = peer.connect(targetId);
- setupConnection(false);
-}
-function setupConnection(isHost) {
- conn.on('open', () => {
- gameMode = isHost ? 'ONLINE_HOST' : 'ONLINE_CLIENT';
- document.getElementById('menu-overlay').style.display = 'none';
- document.getElementById('mode-badge').textContent = isHost ? 'MODE: ONLINE (HOST - HOME)' : 'MODE: ONLINE
-(GUEST - AWAY)';
- ringAway.visible = true;
- updateControlsHUD();
- gameState = 'PLAYING';
- showBanner('ONLINE MATCH!', 1500);
- });
- conn.on('data', data => {
- if (gameMode === 'ONLINE_HOST') {
- if (data.type === 'INPUT') {
- Object.assign(ctrl.p2, data.state);
- } else if (data.type === 'CHARGE_START') {
- ctrl.p2.charging = true;
- } else if (data.type === 'CHARGE_RELEASE') {
- ctrl.p2.charging = false;
- if (puck.ownerIdx === awayCtrlIdx) shootPuck(players[awayCtrlIdx], 20 + data.power * 26);
-Page 8 of 12
- } else if (data.type === 'PASS_SWITCH') {
- actionPassOrSwitch('AWAY');
- } else if (data.type === 'CHECK') {
- performCheck(players[awayCtrlIdx]);
- }
- } else if (gameMode === 'ONLINE_CLIENT') {
- if (data.type === 'STATE') {
- homeScore = data.hs; awayScore = data.as;
- period = data.per; timeRemaining = data.tr;
- homeCtrlIdx = data.hci; awayCtrlIdx = data.aci;
- document.getElementById('home-score').textContent = homeScore;
- document.getElementById('away-score').textContent = awayScore;
- document.getElementById('period').textContent = period === 1 ? '1ST PERIOD' : (period === 2 ? '2ND
-PERIOD' : '3RD PERIOD');
- puck.pos.set(data.puck[0], data.puck[1], data.puck[2]);
- data.players.forEach((arr, i) => {
- players[i].pos.set(arr[0], 0, arr[1]);
- players[i].mesh.rotation.y = arr[2];
- });
- if (data.banner) showBanner(data.banner, 2000);
- }
- }
- });
- conn.on('close', () => {
- showBanner('OPPONENT DISCONNECTED', 4000);
- gameState = 'GAME_OVER';
- });
-}
-function sendClientAction(payload) {
- if (conn && conn.open) conn.send(payload);
-}
-function startSolo() {
- gameMode = 'SOLO';
- document.getElementById('menu-overlay').style.display = 'none';
- document.getElementById('mode-badge').textContent = 'MODE: OFFLINE SOLO';
- ringAway.visible = false;
- updateControlsHUD();
- gameState = 'PLAYING';
- showBanner('FACEOFF!', 1200);
-}
-function startLocal2P() {
- gameMode = 'LOCAL_2P';
- document.getElementById('menu-overlay').style.display = 'none';
- document.getElementById('mode-badge').textContent = 'MODE: 2P LOCAL COUCH';
- ringAway.visible = true;
- updateControlsHUD();
- gameState = 'PLAYING';
- showBanner('2P FACEOFF!', 1200);
-}
-document.getElementById('btn-solo').addEventListener('click', startSolo);
-document.getElementById('btn-local').addEventListener('click', startLocal2P);
-document.getElementById('btn-online').addEventListener('click', openOnlineLobby);
-document.getElementById('btn-join').addEventListener('click', joinOnlineRoom);
-const clock = new THREE.Clock();
-let pendingNetBanner = null;
-function update(dt) {
- if (ctrl.p1.charging) {
- ctrl.p1.power = Math.min(1, ctrl.p1.power + dt * 1.6);
- document.getElementById('pf-p1').style.width = (ctrl.p1.power * 100) + '%';
- }
- if (ctrl.p2.charging) {
- ctrl.p2.power = Math.min(1, ctrl.p2.power + dt * 1.6);
- document.getElementById('pf-p2').style.width = (ctrl.p2.power * 100) + '%';
- }
- if (gameMode === 'ONLINE_CLIENT') {
- const mins = Math.floor(timeRemaining / 60);
- const secs = Math.floor(timeRemaining % 60);
-Page 9 of 12
- document.getElementById('timer').textContent = String(mins).padStart(2,'0') + ':' +
-String(secs).padStart(2,'0');
- puckMesh.position.copy(puck.pos);
- ringHome.position.set(players[homeCtrlIdx].pos.x, 0.03, players[homeCtrlIdx].pos.z);
- ringAway.position.set(players[awayCtrlIdx].pos.x, 0.03, players[awayCtrlIdx].pos.z);
- const camTarget = new THREE.Vector3(puck.pos.x * 0.45, 0, puck.pos.z * 0.55);
- camera.position.lerp(new THREE.Vector3(camTarget.x, 23, camTarget.z + 26), 6 * dt);
- camera.lookAt(camTarget);
- netSyncTimer += dt;
- if (netSyncTimer >= 0.033) {
- netSyncTimer = 0;
- sendClientAction({ type: 'INPUT', state: { up: ctrl.p2.up, down: ctrl.p2.down, left: ctrl.p2.left, right:
-ctrl.p2.right, sprint: ctrl.p2.sprint } });
- }
- return;
- }
- if (gameState !== 'PLAYING') return;
- timeRemaining -= dt;
- if (timeRemaining <= 0) {
- if (period < 3) {
- period++; timeRemaining = 180;
- document.getElementById('period').textContent = period === 2 ? '2ND PERIOD' : '3RD PERIOD';
- pendingNetBanner = 'PERIOD ' + period;
- showBanner(pendingNetBanner);
- resetFaceoff();
- } else {
- timeRemaining = 0; gameState = 'GAME_OVER';
- pendingNetBanner = homeScore > awayScore ? 'HOME WINS!' : (awayScore > homeScore ? 'AWAY WINS!' : 'OVERTIME
-TIE!');
- showBanner(pendingNetBanner, 6000);
- }
- }
- const mins = Math.floor(timeRemaining / 60);
- const secs = Math.floor(timeRemaining % 60);
- document.getElementById('timer').textContent = String(mins).padStart(2,'0') + ':' +
-String(secs).padStart(2,'0');
- if (puck.cooldown > 0) puck.cooldown -= dt;
- const hasHumanAway = (gameMode === 'LOCAL_2P' || gameMode === 'ONLINE_HOST');
- players.forEach(p => {
- if (p.stunTimer > 0) {
- p.stunTimer -= dt; p.pos.addScaledVector(p.vel, dt); p.vel.multiplyScalar(0.9);
- return;
- }
- if (p.role === 'G') {
- const targetX = THREE.MathUtils.clamp(puck.pos.x * 0.45, -GOAL_W * 0.42, GOAL_W * 0.42);
- p.pos.x += (targetX - p.pos.x) * 6 * dt;
- p.mesh.rotation.y = p.team === 'HOME' ? Math.PI : 0;
- if (puck.ownerIdx === -1 && puck.pos.distanceTo(p.pos) < 1.15) {
- puck.vel.z *= -0.5; puck.vel.x += (Math.random() - 0.5) * 6;
- }
- return;
- }
- let moveDir = new THREE.Vector3();
- let maxSpeed = 10.5;
- const isP1Controlled = (p.idx === homeCtrlIdx);
- const isP2Controlled = (hasHumanAway && p.idx === awayCtrlIdx);
- if (isP1Controlled) {
- if (ctrl.p1.up) moveDir.z -= 1;
- if (ctrl.p1.down) moveDir.z += 1;
- if (ctrl.p1.left) moveDir.x -= 1;
- if (ctrl.p1.right) moveDir.x += 1;
- if (ctrl.p1.sprint) maxSpeed = 14.5;
- } else if (isP2Controlled) {
- if (ctrl.p2.up) moveDir.z -= 1;
- if (ctrl.p2.down) moveDir.z += 1;
- if (ctrl.p2.left) moveDir.x -= 1;
-Page 10 of 12
- if (ctrl.p2.right) moveDir.x += 1;
- if (ctrl.p2.sprint) maxSpeed = 14.5;
- } else {
- const targetGoalZ = p.team === 'HOME' ? -GOAL_LINE_Z : GOAL_LINE_Z;
- const owner = puck.ownerIdx >= 0 ? players[puck.ownerIdx] : null;
- if (owner === p) {
- const goalVec = new THREE.Vector3(0, 0, targetGoalZ).sub(p.pos);
- moveDir.copy(goalVec).normalize();
- if (goalVec.length() < 11 && Math.random() < 0.03) shootPuck(p, 25);
- } else if (!owner || owner.team !== p.team) {
- moveDir.subVectors(puck.pos, p.pos).setY(0).normalize();
- } else {
- const supportZ = targetGoalZ * 0.55;
- const target = new THREE.Vector3(p.homePos.x, 0, supportZ);
- if (target.distanceTo(p.pos) > 1.5) moveDir.subVectors(target, p.pos).normalize();
- }
- }
- if (moveDir.lengthSq() > 0) {
- moveDir.normalize();
- p.vel.lerp(moveDir.multiplyScalar(maxSpeed), 8 * dt);
- p.mesh.rotation.y = Math.atan2(p.vel.x, p.vel.z);
- } else {
- p.vel.multiplyScalar(0.92);
- }
- p.pos.addScaledVector(p.vel, dt);
- p.pos.x = THREE.MathUtils.clamp(p.pos.x, -RINK_W/2 + 0.7, RINK_W/2 - 0.7);
- p.pos.z = THREE.MathUtils.clamp(p.pos.z, -RINK_L/2 + 0.7, RINK_L/2 - 0.7);
- if (puck.ownerIdx === -1 && puck.cooldown <= 0 && puck.pos.y < 0.8 && p.pos.distanceTo(puck.pos) < 1.1) {
- puck.ownerIdx = p.idx;
- if (p.team === 'HOME') homeCtrlIdx = p.idx;
- else if (hasHumanAway) awayCtrlIdx = p.idx;
- }
- });
- if (puck.ownerIdx >= 0) {
- const owner = players[puck.ownerIdx];
- const stickOffset = new THREE.Vector3(Math.sin(owner.mesh.rotation.y), 0,
-Math.cos(owner.mesh.rotation.y)).multiplyScalar(0.85);
- puck.pos.copy(owner.pos).add(stickOffset);
- puck.pos.y = 0.07;
- } else {
- puck.pos.addScaledVector(puck.vel, dt);
- puck.vel.x *= 0.992; puck.vel.z *= 0.992;
- if (puck.pos.y > 0.07) puck.vel.y -= 9.8 * dt;
- else { puck.pos.y = 0.07; puck.vel.y = 0; }
- if (Math.abs(puck.pos.x) > RINK_W/2 - 0.3) {
- puck.pos.x = Math.sign(puck.pos.x) * (RINK_W/2 - 0.3); puck.vel.x *= -0.75;
- }
- if (Math.abs(puck.pos.z) > RINK_L/2 - 0.3) {
- puck.pos.z = Math.sign(puck.pos.z) * (RINK_L/2 - 0.3); puck.vel.z *= -0.75;
- }
- if (Math.abs(puck.pos.x) < GOAL_W / 2 && puck.pos.y < GOAL_H) {
- if (puck.pos.z < -GOAL_LINE_Z && puck.pos.z > -GOAL_LINE_Z - 1.4) {
- homeScore++; document.getElementById('home-score').textContent = homeScore;
- triggerGoal('HOME SCORES!');
- } else if (puck.pos.z > GOAL_LINE_Z && puck.pos.z < GOAL_LINE_Z + 1.4) {
- awayScore++; document.getElementById('away-score').textContent = awayScore;
- triggerGoal('AWAY SCORES!');
- }
- }
- }
- puckMesh.position.copy(puck.pos);
- ringHome.position.set(players[homeCtrlIdx].pos.x, 0.03, players[homeCtrlIdx].pos.z);
- ringAway.position.set(players[awayCtrlIdx].pos.x, 0.03, players[awayCtrlIdx].pos.z);
- const camTarget = new THREE.Vector3(puck.pos.x * 0.45, 0, puck.pos.z * 0.55);
- camera.position.lerp(new THREE.Vector3(camTarget.x, 23, camTarget.z + 26), 4 * dt);
- camera.lookAt(camTarget);
-Page 11 of 12
- if (gameMode === 'ONLINE_HOST' && conn && conn.open) {
- netSyncTimer += dt;
- if (netSyncTimer >= 0.033) {
- netSyncTimer = 0;
- conn.send({
- type: 'STATE', hs: homeScore, as: awayScore, per: period, tr: timeRemaining,
- hci: homeCtrlIdx, aci: awayCtrlIdx,
- puck: [Number(puck.pos.x.toFixed(2)), Number(puck.pos.y.toFixed(2)), Number(puck.pos.z.toFixed(2))],
- players: players.map(pl => [Number(pl.pos.x.toFixed(2)), Number(pl.pos.z.toFixed(2)),
-Number(pl.mesh.rotation.y.toFixed(2))]),
- banner: pendingNetBanner
- });
- pendingNetBanner = null;
- }
- }
-}
-function triggerGoal(label) {
- gameState = 'GOAL_PAUSE';
- pendingNetBanner = label;
- showBanner(label, 2400);
- setTimeout(() => {
- resetFaceoff();
- gameState = 'PLAYING';
- }, 2500);
-}
-function animate() {
- requestAnimationFrame(animate);
- const dt = Math.min(clock.getDelta(), 0.05);
- update(dt);
- renderer.render(scene, camera);
-}
-window.addEventListener('resize', () => {
- camera.aspect = window.innerWidth / window.innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(window.innerWidth, window.innerHeight);
-});
-animate();
+function resetTTT(emit) { ttt = Array(9).fill(null); turn = 'X'; active = true; statusEl.innerText = "Player 1's Turn (X)"; renderTTT(); if (emit) send({ t: 'rttt' }); }
+renderTTT();
 </script>
 </body>
 </html>
+
