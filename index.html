@@ -55,13 +55,13 @@
   /* 4. Dots & Boxes */
   .dab-wrap { display: flex; flex-direction: column; align-items: center; margin: 0.75rem 0; user-select: none; }
   .dab-row { display: flex; align-items: center; }
-  .dot { width: 14px; height: 14px; background: var(--text); border-radius: 50%; z-index: 2; }
-  .h-line { width: min(14vw, 64px); height: 10px; background: #e8e0cf; cursor: pointer; border-radius: 4px; }
-  .v-line { width: 10px; height: min(14vw, 64px); background: #e8e0cf; cursor: pointer; border-radius: 4px; }
+  .dot { width: 16px; height: 16px; background: var(--text); border-radius: 50%; z-index: 2; flex-shrink: 0; }
+  .h-line { width: min(16vw, 68px); height: 18px; background: #e8e0cf; cursor: pointer; border-radius: 6px; transition: 0.15s; }
+  .v-line { width: 18px; height: min(16vw, 68px); background: #e8e0cf; cursor: pointer; border-radius: 6px; transition: 0.15s; }
   .h-line:hover, .v-line:hover { background: #cfc3aa; }
   .line-p1 { background: var(--p1) !important; }
   .line-p2 { background: var(--p2) !important; }
-  .dab-box { width: min(14vw, 64px); height: min(14vw, 64px); display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-weight: bold; font-size: 1.2rem; border-radius: 6px; }
+  .dab-box { width: min(16vw, 68px); height: min(16vw, 68px); display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; font-weight: bold; font-size: 1.2rem; border-radius: 6px; }
   .box-p1 { background: rgba(192, 57, 43, 0.2); color: var(--p1); }
   .box-p2 { background: rgba(41, 128, 185, 0.2); color: var(--p2); }
 
@@ -186,7 +186,6 @@
 </div>
 
 <script>
-// Capture clean initial HTML immediately so copied code is 100% pristine
 const CLEAN_SOURCE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
 // ================= NETWORKING (PEERJS) =================
@@ -265,10 +264,13 @@ function switchGame(id, btn) {
   btn.classList.add('active');
 }
 
-// ================= 1. AIR HOCKEY =================
+// ================= 1. AIR HOCKEY (BIGGER GOALS / NETS) =================
 const hkCv = document.getElementById('hkCanvas');
 const hkCtx = hkCv.getContext('2d');
 const hk = { p1: 140, p2: 140, s1: 0, s2: 0, b: { x: 300, y: 180, dx: 4.5, dy: 3, r: 12 }, keys: {} };
+const GOAL_TOP = 70;
+const GOAL_BOTTOM = 290;
+const GOAL_HEIGHT = GOAL_BOTTOM - GOAL_TOP; // 220px wide nets (up from 140px)
 
 window.addEventListener('keydown', e => {
   if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
@@ -322,11 +324,11 @@ function hockeyLoop() {
     }
 
     if (b.x < 0) {
-      if (b.y > 110 && b.y < 250) { hk.s2++; document.getElementById('hk-score').innerText = `${hk.s1} - ${hk.s2}`; resetPuck(1); }
+      if (b.y > GOAL_TOP && b.y < GOAL_BOTTOM) { hk.s2++; document.getElementById('hk-score').innerText = `${hk.s1} - ${hk.s2}`; resetPuck(1); }
       else { b.x = b.r; b.dx *= -1; }
     }
     if (b.x > 600) {
-      if (b.y > 110 && b.y < 250) { hk.s1++; document.getElementById('hk-score').innerText = `${hk.s1} - ${hk.s2}`; resetPuck(-1); }
+      if (b.y > GOAL_TOP && b.y < GOAL_BOTTOM) { hk.s1++; document.getElementById('hk-score').innerText = `${hk.s1} - ${hk.s2}`; resetPuck(-1); }
       else { b.x = 600 - b.r; b.dx *= -1; }
     }
     if (role === 'host') send({ g: 'hk', t: 'sync', p1: hk.p1, p2: hk.p2, b: hk.b, s1: hk.s1, s2: hk.s2 });
@@ -342,9 +344,14 @@ function hockeyLoop() {
   hkCtx.beginPath(); hkCtx.moveTo(300, 0); hkCtx.lineTo(300, 360); hkCtx.stroke();
   hkCtx.beginPath(); hkCtx.arc(300, 180, 50, 0, Math.PI * 2); hkCtx.stroke();
 
-  hkCtx.fillStyle = 'rgba(192, 57, 43, 0.15)'; hkCtx.fillRect(0, 110, 12, 140);
-  hkCtx.fillStyle = 'rgba(41, 128, 185, 0.15)'; hkCtx.fillRect(588, 110, 12, 140);
+  // Bigger Goal Nets & Creases
+  hkCtx.fillStyle = 'rgba(192, 57, 43, 0.22)'; hkCtx.fillRect(0, GOAL_TOP, 16, GOAL_HEIGHT);
+  hkCtx.strokeStyle = '#c0392b'; hkCtx.strokeRect(0, GOAL_TOP, 16, GOAL_HEIGHT);
 
+  hkCtx.fillStyle = 'rgba(41, 128, 185, 0.22)'; hkCtx.fillRect(584, GOAL_TOP, 16, GOAL_HEIGHT);
+  hkCtx.strokeStyle = '#2980b9'; hkCtx.strokeRect(584, GOAL_TOP, 16, GOAL_HEIGHT);
+
+  // Mallets & Puck
   hkCtx.fillStyle = '#c0392b'; hkCtx.fillRect(20, hk.p1, 14, 80);
   hkCtx.fillStyle = '#2980b9'; hkCtx.fillRect(566, hk.p2, 14, 80);
   hkCtx.fillStyle = '#2c251d'; hkCtx.beginPath(); hkCtx.arc(hk.b.x, hk.b.y, hk.b.r, 0, Math.PI * 2); hkCtx.fill();
@@ -457,11 +464,17 @@ function resetTTT(emit) {
 }
 renderTTT();
 
-// ================= 4. DOTS & BOXES (3x3 BOXES) =================
+// ================= 4. DOTS & BOXES (FIXED DOM CREATION) =================
 let dabH = Array.from({ length: 4 }, () => Array(3).fill(0));
 let dabV = Array.from({ length: 3 }, () => Array(4).fill(0));
 let dabBoxes = Array.from({ length: 3 }, () => Array(3).fill(0));
 let dabTurn = 1;
+
+function makeDot() {
+  const d = document.createElement('div');
+  d.className = 'dot';
+  return d;
+}
 
 function renderDAB() {
   const wrap = document.getElementById('dab-board');
@@ -470,13 +483,13 @@ function renderDAB() {
     const hRow = document.createElement('div');
     hRow.className = 'dab-row';
     for (let c = 0; c < 3; c++) {
-      hRow.innerHTML += `<div class="dot"></div>`;
+      hRow.appendChild(makeDot());
       const hl = document.createElement('div');
       hl.className = 'h-line' + (dabH[r][c] ? ` line-p${dabH[r][c]}` : '');
       hl.onclick = () => clickDAB('h', r, c, false);
       hRow.appendChild(hl);
     }
-    hRow.innerHTML += `<div class="dot"></div>`;
+    hRow.appendChild(makeDot());
     wrap.appendChild(hRow);
 
     if (r < 3) {
@@ -594,7 +607,7 @@ function duelTap(player, remote) {
   document.getElementById('duel-s2').innerText = `P2 Wins: ${duelS2}`;
 }
 
-// ================= CODE VIEWER (MOBILE + DESKTOP RELIABLE) =================
+// ================= CODE VIEWER =================
 function toggleCode() {
   const box = document.getElementById('code-box');
   const display = document.getElementById('source-display');
